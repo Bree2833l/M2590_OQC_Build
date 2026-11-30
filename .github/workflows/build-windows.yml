@@ -1,5 +1,5 @@
 
-name: FAI Mapping Tool V5
+name: FAI Mapping Tool V6
 
 on:
   push:
@@ -32,7 +32,7 @@ jobs:
       # 4. 使用 PyInstaller 打包
       - name: Build EXE with PyInstaller
         run: |
-          pyinstaller --clean --noconfirm -w -F --collect-all PySide6 -n FAI_Mapping_Tool V5.py
+          pyinstaller --clean --noconfirm -w -F --collect-all PySide6 -n "FAI_Mapping_Tool V6" V6.py
 
       # 5. 检查 EXE 是否成功生成
       - name: Verify EXE
@@ -40,19 +40,19 @@ jobs:
         run: |
           Write-Host "Checking generated EXE..."
 
-          if (!(Test-Path "dist/FAI_Mapping_Tool.exe")) {
+          if (!(Test-Path "dist/FAI_Mapping_Tool V6.exe")) {
               Write-Host "ERROR: EXE file was not generated!"
               Get-ChildItem -Path dist -ErrorAction SilentlyContinue
-              throw "FAI_Mapping_Tool.exe not found!"
+              throw "FAI_Mapping_Tool V6.exe not found!"
           }
 
           Write-Host "EXE successfully generated!"
-          Get-Item "dist/FAI_Mapping_Tool.exe" | Format-List Name, Length, FullName
+          Get-Item "dist/FAI_Mapping_Tool V6.exe" | Format-List Name, Length, FullName
 
       # 6. 上传 EXE 文件
       - name: Upload EXE as Artifact
         uses: actions/upload-artifact@v6
         with:
-          name: FAI Mapping Tool V5
+          name: FAI Mapping Tool V6
           path: dist/*.exe
           if-no-files-found: error
