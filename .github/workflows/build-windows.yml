@@ -1,13 +1,15 @@
-'''yaml
+
 name: FAI Mapping Tool V7
 
 on:
   push:
-    branches: [ main ]
+    branches:
+      - main
   workflow_dispatch:
 
 jobs:
   build:
+    name: Build Windows EXE
     runs-on: windows-latest
 
     steps:
@@ -15,26 +17,26 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      # 2. 配置 Python 3.11 64位环境
+      # 2. 配置 Python 3.11
       - name: Setup Python 3.11
         uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           architecture: "x64"
 
-      # 3. 检查 Python 源文件是否存在
+      # 3. 检查 Python 源文件
       - name: Check source file
         shell: pwsh
         run: |
           if (!(Test-Path "V7.py")) {
               Write-Host "ERROR: V7.py not found!"
               Get-ChildItem
-              throw "Please upload V7.py to the repository root."
+              throw "V7.py is missing from the repository root."
           }
 
           Write-Host "V7.py found successfully."
 
-      # 4. 安装打包依赖
+      # 4. 安装依赖
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
@@ -42,19 +44,25 @@ jobs:
           python -m pip install openpyxl
           python -m pip install pyinstaller
 
-      # 5. 检查依赖
+      # 5. 检查依赖是否安装成功
       - name: Verify dependencies
         run: |
           python -c "import PySide6; print('PySide6:', PySide6.__version__)"
           python -c "import openpyxl; print('openpyxl:', openpyxl.__version__)"
           python -c "import PyInstaller; print('PyInstaller:', PyInstaller.__version__)"
+          python -c "import shiboken6; print('shiboken6:', shiboken6.__version__)"
 
-      # 6. 使用 PyInstaller 打包 Windows EXE
+      # 6. 检查 Python 代码语法
+      - name: Check Python syntax
+        run: |
+          python -m py_compile V7.py
+
+      # 7. 使用 PyInstaller 打包 Windows EXE
       - name: Build EXE with PyInstaller
         run: |
           python -m PyInstaller --clean --noconfirm --onefile --windowed --collect-all PySide6 --collect-all shiboken6 --collect-all openpyxl --name "FAI_Mapping_Tool V7" V7.py
 
-      # 7. 检查 EXE 是否成功生成
+      # 8. 检查 EXE 是否成功生成
       - name: Verify EXE
         shell: pwsh
         run: |
@@ -68,15 +76,18 @@ jobs:
               throw "FAI_Mapping_Tool V7.exe not found!"
           }
 
-          Write-Host "EXE successfully generated!"
+          $file = Get-Item $exePath
 
-          Get-Item $exePath | Format-List Name, Length, FullName
-
-          if ((Get-Item $exePath).Length -lt 1000000) {
-              throw "EXE file size is unexpectedly small. Please check the build."
+          if ($file.Length -lt 1000000) {
+              throw "EXE file size is unexpectedly small."
           }
 
-      # 8. 上传 EXE 文件
+          Write-Host "EXE successfully generated!"
+          Write-Host "File name: $($file.Name)"
+          Write-Host "File size: $($file.Length) bytes"
+          Write-Host "File path: $($file.FullName)"
+
+      # 9. 上传 EXE 文件
       - name: Upload EXE as Artifact
         uses: actions/upload-artifact@v6
         with:
@@ -84,4 +95,3 @@ jobs:
           path: dist/FAI_Mapping_Tool V7.exe
           if-no-files-found: error
           retention-days: 30
-```
