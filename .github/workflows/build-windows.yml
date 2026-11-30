@@ -1,5 +1,5 @@
-
-name: FAI Mapping Tool V6
+```yaml
+name: FAI Mapping Tool V7
 
 on:
   push:
@@ -15,44 +15,73 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      # 2. 配置 Python 环境
+      # 2. 配置 Python 3.11 64位环境
       - name: Setup Python 3.11
         uses: actions/setup-python@v6
         with:
           python-version: "3.11"
+          architecture: "x64"
 
-      # 3. 安装程序所需依赖
+      # 3. 检查 Python 源文件是否存在
+      - name: Check source file
+        shell: pwsh
+        run: |
+          if (!(Test-Path "V7.py")) {
+              Write-Host "ERROR: V7.py not found!"
+              Get-ChildItem
+              throw "Please upload V7.py to the repository root."
+          }
+
+          Write-Host "V7.py found successfully."
+
+      # 4. 安装打包依赖
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install PySide6
-          pip install openpyxl
-          pip install pyinstaller
+          python -m pip install PySide6
+          python -m pip install openpyxl
+          python -m pip install pyinstaller
 
-      # 4. 使用 PyInstaller 打包
+      # 5. 检查依赖
+      - name: Verify dependencies
+        run: |
+          python -c "import PySide6; print('PySide6:', PySide6.__version__)"
+          python -c "import openpyxl; print('openpyxl:', openpyxl.__version__)"
+          python -c "import PyInstaller; print('PyInstaller:', PyInstaller.__version__)"
+
+      # 6. 使用 PyInstaller 打包 Windows EXE
       - name: Build EXE with PyInstaller
         run: |
-          pyinstaller --clean --noconfirm -w -F --collect-all PySide6 -n "FAI_Mapping_Tool V6" V6.py
+          python -m PyInstaller --clean --noconfirm --onefile --windowed --collect-all PySide6 --collect-all shiboken6 --collect-all openpyxl --name "FAI_Mapping_Tool V7" V7.py
 
-      # 5. 检查 EXE 是否成功生成
+      # 7. 检查 EXE 是否成功生成
       - name: Verify EXE
         shell: pwsh
         run: |
           Write-Host "Checking generated EXE..."
 
-          if (!(Test-Path "dist/FAI_Mapping_Tool V6.exe")) {
-              Write-Host "ERROR: EXE file was not generated!"
+          $exePath = "dist/FAI_Mapping_Tool V7.exe"
+
+          if (!(Test-Path $exePath)) {
+              Write-Host "ERROR: EXE was not generated!"
               Get-ChildItem -Path dist -ErrorAction SilentlyContinue
-              throw "FAI_Mapping_Tool V6.exe not found!"
+              throw "FAI_Mapping_Tool V7.exe not found!"
           }
 
           Write-Host "EXE successfully generated!"
-          Get-Item "dist/FAI_Mapping_Tool V6.exe" | Format-List Name, Length, FullName
 
-      # 6. 上传 EXE 文件
+          Get-Item $exePath | Format-List Name, Length, FullName
+
+          if ((Get-Item $exePath).Length -lt 1000000) {
+              throw "EXE file size is unexpectedly small. Please check the build."
+          }
+
+      # 8. 上传 EXE 文件
       - name: Upload EXE as Artifact
         uses: actions/upload-artifact@v6
         with:
-          name: FAI Mapping Tool V6
-          path: dist/*.exe
+          name: FAI Mapping Tool V7
+          path: dist/FAI_Mapping_Tool V7.exe
           if-no-files-found: error
+          retention-days: 30
+```
