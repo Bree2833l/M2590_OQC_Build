@@ -1,4 +1,4 @@
-```yaml
+'''yaml
 name: FAI Mapping Tool V7
 
 on:
